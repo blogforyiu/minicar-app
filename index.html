@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>미니카 - 카셰어링 차량 예약</title>
+  <style>
+    :root {
+      --primary: #0077ff;
+      --primary-light: #00b8ff;
+      --bg: #f3f5f9;
+      --card: #ffffff;
+      --text: #191f28;
+      --muted: #6b7684;
+      --border: #e5e8eb;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", sans-serif;
+      background: #e9edf3;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+    }
+
+    header {
+      background: var(--card);
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -0.5px;
+    }
+    .brand span {
+      font-size: 12px;
+      color: var(--muted);
+      background: #eef6ff;
+      color: var(--primary);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    select.zone-select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      font-size: 14px;
+      font-weight: 600;
+      background: #f9fafb;
+      color: var(--text);
+      outline: none;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 12px 16px 4px;
+      scrollbar-width: none;
+    }
+    .filters::-webkit-scrollbar { display: none; }
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    main {
+      flex: 1;
+      padding: 12px 16px 90px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .car-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .car-card:active { transform: scale(0.985); }
+    .car-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+    .car-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin-bottom: 6px;
+    }
+    .car-badge.discount {
+      background: #fee2e2;
+      color: #b91c1c;
+      margin-left: 4px;
+    }
+    .car-name {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .car-meta {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .car-price {
+      text-align: right;
+    }
+    .car-price strong {
+      font-size: 17px;
+      color: var(--primary);
+    }
+    .car-price small {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      font-size: 14px;
+      background: var(--card);
+      border-radius: 16px;
+      border: 1px dashed var(--border);
+    }
+
+    /* 내 예약 & 스마트키 카드 */
+    .booking-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+    .booking-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+    }
+    .smartkey-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .key-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .key-btn:active { background: #e2e8f0; }
+    .cancel-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 9px;
+      border-radius: 10px;
+      border: none;
+      background: #fef2f2;
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 하단 탭바 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 430px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 10px 0 14px;
+      z-index: 20;
+    }
+    .nav-btn {
+      border: none;
+      background: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .nav-btn.active { color: var(--primary); }
+
+    /* 바텀시트 모달 */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      justify-content: center;
+      align-items: flex-end;
+      z-index: 50;
+    }
+    .overlay.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 430px;
+      background: var(--card);
+      border-radius: 22px 22px 0 0;
+      padding: 20px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .sheet-header h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .close-btn {
+      border: none;
+      background: #f1f5f9;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .field {
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .price-box {
+      background: #f4f8ff;
+      border: 1px solid #d6e6ff;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 14px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .price-box strong {
+      font-size: 18px;
+      color: var(--primary);
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, var(--primary), var(--primary-light));
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .error-msg {
+      color: var(--danger);
+      font-size: 13px;
+      margin: 8px 0 0;
+      font-weight: 600;
+    }
+
+    /* 토스트 */
+    .toast {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(25, 31, 40, 0.92);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="brand">
+        <h1>미니카</h1>
+        <span>카셰어링 예약</span>
+      </div>
+      <select id="zone-select" class="zone-select">
+        <option value="상무역 존">📍 상무역 1번출구 존</option>
+        <option value="광주송정역 존">📍 광주송정역 공영주차장 존</option>
+        <option value="충장로 존">📍 충장로 NC웨이브 존</option>
+        <option value="유스퀘어 존">📍 유스퀘어 광천터미널 존</option>
+      </select>
+    </header>
+
+    <div id="filter-bar" class="filters">
+      <button class="filter-btn active" data-type="전체">전체</button>
+      <button class="filter-btn" data-type="경차">경차</button>
+      <button class="filter-btn" data-type="준중형">준중형</button>
+      <button class="filter-btn" data-type="SUV">SUV</button>
+      <button class="filter-btn" data-type="전기차">전기차</button>
+    </div>
+
+    <main id="view-home"></main>
+    <main id="view-bookings" style="display:none;"></main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="home">🚗 차량 예약</button>
+      <button class="nav-btn" data-tab="bookings">🔑 내 예약 / 스마트키</button>
+    </nav>
+  </div>
+
+  <!-- 예약 바텀시트 -->
+  <div id="modal-overlay" class="overlay">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 id="sheet-title">차량 예약</h2>
+        <button class="close-btn" id="close-sheet">×</button>
+      </div>
+      <form id="booking-form">
+        <div class="field">
+          <label>예약자 이름</label>
+          <input type="text" id="user-name" placeholder="예: 홍길동" required />
+        </div>
+        <div class="field">
+          <label>대여 시작 일시</label>
+          <input type="datetime-local" id="start-time" required />
+        </div>
+        <div class="field">
+          <label>반납 예정 일시</label>
+          <input type="datetime-local" id="end-time" required />
+        </div>
+        <div class="field">
+          <label>자기부담금(보험) 선택</label>
+          <select id="insurance-select">
+            <option value="1500">라이트 (시간당 +1,500원 · 최대 50만원)</option>
+            <option value="2500">스탠다드 (시간당 +2,500원 · 최대 30만원)</option>
+            <option value="4000">프리미엄 (시간당 +4,000원 · 최대 5만원)</option>
+          </select>
+        </div>
+        <div class="price-box">
+          <span>예상 결제 금액</span>
+          <strong id="estimated-price">0원</strong>
+        </div>
+        <button type="submit" class="submit-btn">예약 확정하기</button>
+        <p id="form-error" class="error-msg"></p>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const CARS = [
+      { id: "c1", zone: "상무역 존", name: "캐스퍼 터보", type: "경차", rate: 5900, kmFee: 170, discount: "30% 할인", fuel: "가솔린" },
+      { id: "c2", zone: "상무역 존", name: "더 뉴 아반떼", type: "준중형", rate: 7500, kmFee: 190, discount: "특가", fuel: "가솔린" },
+      { id: "c3", zone: "상무역 존", name: "아이오닉 5", type: "전기차", rate: 10900, kmFee: 120, discount: "20% 할인", fuel: "전기" },
+      { id: "c4", zone: "광주송정역 존", name: "모닝 어반", type: "경차", rate: 5500, kmFee: 160, discount: "", fuel: "가솔린" },
+      { id: "c5", zone: "광주송정역 존", name: "스포티지 하이브리드", type: "SUV", rate: 11200, kmFee: 180, discount: "인기", fuel: "하이브리드" },
+      { id: "c6", zone: "충장로 존", name: "EV6 롱레인지", type: "전기차", rate: 11500, kmFee: 120, discount: "15% 할인", fuel: "전기" },
+      { id: "c7", zone: "충장로 존", name: "K3", type: "준중형", rate: 7200, kmFee: 180, discount: "", fuel: "가솔린" },
+      { id: "c8", zone: "유스퀘어 존", name: "셀토스", type: "SUV", rate: 9800, kmFee: 200, discount: "25% 할인", fuel: "가솔린" },
+    ];
+
+    const STORAGE_KEY = "minicar_bookings_v1";
+    let bookings = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let currentZone = "상무역 존";
+    let currentType = "전체";
+    let selectedCar = null;
+
+    const viewHome = document.getElementById("view-home");
+    const viewBookings = document.getElementById("view-bookings");
+    const filterBar = document.getElementById("filter-bar");
+    const zoneSelect = document.getElementById("zone-select");
+    const overlay = document.getElementById("modal-overlay");
+    const sheetTitle = document.getElementById("sheet-title");
+    const form = document.getElementById("booking-form");
+    const startInput = document.getElementById("start-time");
+    const endInput = document.getElementById("end-time");
+    const insSelect = document.getElementById("insurance-select");
+    const estimatedPrice = document.getElementById("estimated-price");
+    const formError = document.getElementById("form-error");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
+
+    function saveBookings() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+    }
+
+    function toLocalInputValue(date) {
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function calcPrice() {
+      if (!selectedCar) return 0;
+      const start = new Date(startInput.value);
+      const end = new Date(endInput.value);
+      if (isNaN(start) || isNaN(end) || end <= start) {
+        estimatedPrice.textContent = "0원";
+        return 0;
+      }
+      const hours = Math.ceil((end - start) / (1000 * 60 * 60));
+      const ins = parseInt(insSelect.value, 10);
+      const total = hours * (selectedCar.rate + ins);
+      estimatedPrice.textContent = `${total.toLocaleString()}원 (${hours}시간)`;
+      return total;
+    }
+
+    function openSheet(car) {
+      selectedCar = car;
+      sheetTitle.textContent = `${car.name} 예약`;
+      formError.textContent = "";
+
+      const now = new Date();
+      now.setMinutes(0, 0, 0);
+      now.setHours(now.getHours() + 1);
+      const later = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+
+      startInput.value = toLocalInputValue(now);
+      endInput.value = toLocalInputValue(later);
+      calcPrice();
+      overlay.classList.add("open");
+    }
+
+    function renderHome() {
+      const filtered = CARS.filter(
+        (c) => c.zone === currentZone && (currentType === "전체" || c.type === currentType)
+      );
+
+      if (filtered.length === 0) {
+        viewHome.innerHTML = `<div class="empty-state">선택한 존에 해당 차종이 없습니다.<br/>다른 차종이나 대여존을 선택해 보세요.</div>`;
+        return;
+      }
+
+      viewHome.innerHTML = "";
+      filtered.forEach((car) => {
+        const card = document.createElement("div");
+        card.className = "car-card";
+        card.innerHTML = `
+          <div class="car-top">
+            <div>
+              <span class="car-badge">${car.type}</span>
+              ${car.discount ? `<span class="car-badge discount">${car.discount}</span>` : ""}
+              <h3 class="car-name">${car.name}</h3>
+              <p class="car-meta">${car.fuel} · 주행요금 ${car.kmFee}원/km</p>
+            </div>
+            <div class="car-price">
+              <strong>${car.rate.toLocaleString()}원</strong>
+              <small>시간당 대여료</small>
+            </div>
+          </div>
+        `;
+        card.addEventListener("click", () => openSheet(car));
+        viewHome.appendChild(card);
+      });
+    }
+
+    function renderBookings() {
+      if (bookings.length === 0) {
+        viewBookings.innerHTML = `<div class="empty-state">아직 예약한 차량이 없어요.<br/>차량 예약 탭에서 원하는 차량을 선택해 보세요!</div>`;
+        return;
+      }
+
+      viewBookings.innerHTML = "";
+      bookings.forEach((b) => {
+        const card = document.createElement("div");
+        card.className = "booking-card";
+        card.innerHTML = `
+          <div class="booking-head">
+            <div>
+              <strong>${b.carName}</strong>
+              <div style="font-size:12px;color:#6b7684;margin-top:2px;">${b.zone} · ${b.userName}</div>
+            </div>
+            <span class="status-pill">${b.doorStatus}</span>
+          </div>
+          <div style="font-size:13px;color:#374151;line-height:1.5;">
+            <div>대여: ${b.start.replace("T", " ")}</div>
+            <div>반납: ${b.end.replace("T", " ")}</div>
+            <div>결제 예정: <strong>${b.totalCost.toLocaleString()}원</strong></div>
+          </div>
+          <div class="smartkey-grid">
+            <button class="key-btn" data-action="open" data-id="${b.id}">🔓 문 열기</button>
+            <button class="key-btn" data-action="lock" data-id="${b.id}">🔒 잠그기</button>
+            <button class="key-btn" data-action="horn" data-id="${b.id}">🚨 비상등</button>
+          </div>
+          <button class="cancel-btn" data-cancel="${b.id}">예약 취소 / 조기 반납</button>
+        `;
+        viewBookings.appendChild(card);
+      });
+
+      viewBookings.querySelectorAll(".key-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = bookings.find((x) => x.id === btn.dataset.id);
+          if (!item) return;
+          if (btn.dataset.action === "open") {
+            item.doorStatus = "도어 열림";
+            showToast("🔓 차량 문이 열렸습니다.");
+          } else if (btn.dataset.action === "lock") {
+            item.doorStatus = "잠금 상태";
+            showToast("🔒 차량 문이 잠겼습니다.");
+          } else {
+            showToast("🚨 비상등과 경적이 울립니다.");
+          }
+          saveBookings();
+          renderBookings();
+        });
+      });
+
+      viewBookings.querySelectorAll(".cancel-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          bookings = bookings.filter((x) => x.id !== btn.dataset.cancel);
+          saveBookings();
+          renderBookings();
+          showToast("예약이 취소되었습니다.");
+        });
+      });
+    }
+
+    zoneSelect.addEventListener("change", (e) => {
+      currentZone = e.target.value;
+      renderHome();
+    });
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentType = btn.dataset.type;
+        renderHome();
+      });
+    });
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const isHome = btn.dataset.tab === "home";
+        viewHome.style.display = isHome ? "flex" : "none";
+        filterBar.style.display = isHome ? "flex" : "none";
+        viewBookings.style.display = isHome ? "none" : "flex";
+        if (isHome) renderHome();
+        else renderBookings();
+      });
+    });
+
+    document.getElementById("close-sheet").addEventListener("click", () => {
+      overlay.classList.remove("open");
+    });
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) overlay.classList.remove("open");
+    });
+
+    [startInput, endInput, insSelect].forEach((el) => el.addEventListener("input", calcPrice));
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      formError.textContent = "";
+
+      const start = startInput.value;
+      const end = endInput.value;
+      const startDate = new Date(start);
+      const endDate = new Date(end);
+
+      if (endDate <= startDate) {
+        formError.textContent = "반납 일시는 대여 시작 일시보다 늦어야 합니다.";
+        return;
+      }
+
+      const conflict = bookings.some(
+        (b) => b.carId === selectedCar.id && startDate < new Date(b.end) && endDate > new Date(b.start)
+      );
+      if (conflict) {
+        formError.textContent = "해당 시간대에 이미 예약된 차량입니다.";
+        return;
+      }
+
+      const totalCost = calcPrice();
+      bookings.unshift({
+        id: Date.now().toString(),
+        carId: selectedCar.id,
+        carName: selectedCar.name,
+        zone: selectedCar.zone,
+        userName: document.getElementById("user-name").value.trim(),
+        start,
+        end,
+        totalCost,
+        doorStatus: "잠금 상태",
+      });
+
+      saveBookings();
+      overlay.classList.remove("open");
+      form.reset();
+      showToast("예약이 완료되었습니다! 내 예약 탭을 확인하세요.");
+    });
+
+    renderHome();
+  </script>
+</body>
+</html>
